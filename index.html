@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌍 Terra - Jornada pela História</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #000;
+            color: #fff;
+            user-select: none;
+        }
+
+        #canvas-container { position: fixed; inset: 0; }
+
+        /* ===== LETTERBOX ===== */
+        .letterbox {
+            position: fixed;
+            left: 0; right: 0;
+            height: 60px;
+            background: #000;
+            z-index: 150;
+            pointer-events: none;
+            transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #letterbox-top { top: 0; }
+        #letterbox-bottom { bottom: 0; }
+
+        /* ===== FLASH ===== */
+        #flash-overlay {
+            position: fixed;
+            inset: 0;
+            background: #fff;
+            opacity: 0;
+            z-index: 180;
+            pointer-events: none;
+        }
+
+        /* ===== IMPACT FLASH (asteroide) ===== */
+        #impact-flash {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #fff 0%, #ffaa00 20%, #ff4400 40%, transparent 70%);
+            opacity: 0;
+            z-index: 181;
+            pointer-events: none;
+        }
+
+        /* ===== TELA INICIAL ===== */
+        #intro-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, rgba(5, 10, 25, 0.2) 0%, rgba(0, 0, 5, 0.85) 80%);
+            backdrop-filter: blur(2px);
+            transition: opacity 1.2s ease, visibility 1.2s ease;
+        }
+        #intro-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        #intro-content {
+            text-align: center;
+            animation: introFadeIn 2s ease-out;
+            padding: 20px;
+            max-width: 750px;
+        }
+
+        @keyframes introFadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #intro-subtitle {
+            font-size: 12px;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            color: #7fa9ff;
+            font-weight: 600;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        #intro-title {
+            font-size: clamp(48px, 10vw, 96px);
+            font-weight: 800;
+            line-height: 0.95;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #ffffff 0%, #aaddff 40%, #ff9a3c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -2px;
+            filter: drop-shadow(0 0 40px rgba(100, 150, 255, 0.3));
+        }
+
+        #intro-tagline {
+            font-size: 16px;
+            color: #b8c5e0;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            max-width: 560px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        #intro-stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 36px;
+            flex-wrap: wrap;
+        }
+
+        .intro-stat {
+            text-align: center;
+        }
+        .intro-stat-num {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ff9a3c, #ffd166);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+        }
+        .intro-stat-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #7fa9ff;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        #intro-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 40px;
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.9), rgba(255, 154, 60, 0.9));
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 30px rgba(255, 107, 53, 0.4);
+            font-family: inherit;
+        }
+        #intro-btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 14px 40px rgba(255, 107, 53, 0.6);
+        }
+        #intro-btn .arrow {
+            font-size: 18px;
+            transition: transform 0.3s ease;
+        }
+        #intro-btn:hover .arrow { transform: translateX(5px); }
+
+        #intro-hint {
+            margin-top: 30px;
+            font-size: 11px;
+            color: rgba(180, 200, 240, 0.5);
+            letter-spacing: 2px;
+        }
+
+        #intro-screen::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, transparent 30%, rgba(0,0,0,0.6) 100%);
+            pointer-events: none;
+        }
+
+        /* ===== PAINEL ===== */
+        #info-panel {
+            position: fixed;
+            top: 80px;
+            left: 30px;
+            width: 400px;
+            max-width: calc(100vw - 60px);
+            background: rgba(8, 12, 24, 0.75);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(100, 150, 255, 0.2);
+            border-radius: 16px;
+            padding: 24px 28px;
+            z-index: 100;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+            box-shadow: 0 10px 40px rgba(0, 100, 255, 0.15);
+            opacity: 0;
+            transform: translateX(-30px);
+            pointer-events: none;
+        }
+        #info-panel.visible {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+
+        #era-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 5px 14px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #ff6b35, #ff9a3c);
+            color: #fff;
+            margin-bottom: 14px;
+            transition: background 0.6s ease;
+        }
+
+        #era-title {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            line-height: 1.15;
+            background: linear-gradient(135deg, #fff, #aaddff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        #era-time {
+            font-size: 13px;
+            color: #7fa9ff;
+            font-weight: 600;
+            margin-bottom: 16px;
+            letter-spacing: 0.5px;
+        }
+
+        #era-desc {
+            font-size: 13.5px;
+            line-height: 1.7;
+            color: #b8c5e0;
+        }
+
+        #era-fact {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(100, 150, 255, 0.15);
+            font-size: 12px;
+            color: #ffd166;
+            font-style: italic;
+            line-height: 1.6;
+        }
+
+        /* ===== TIMELINE ===== */
+        #timeline-container {
+            position: fixed;
+            bottom: 75px;
+            left: 0; right: 0;
+            padding: 20px;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
+        #timeline-container.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #timeline {
+            max-width: 1100px;
+            margin: 0 auto;
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            height: 60px;
+        }
+
+        #timeline::before {
+            content: '';
+            position: absolute;
+            bottom: 20px;
+            left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(to right, #ff4400, #ff9a3c, #4a90c2, #88bbdd, #88ff88, #aadd66, #45aaf2, #a55eea, #ff6b35, #ffd166, #ff9a3c, #4ecdc4, #6ab0e0, #66aadd);
+            opacity: 0.5;
+            border-radius: 2px;
+        }
+
+        .timeline-point {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            flex: 1;
+            z-index: 2;
+            transition: transform 0.2s ease;
+        }
+        .timeline-point:hover { transform: translateY(-4px); }
+
+        .point-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #1a1f2e;
+            border: 2px solid #4a5a80;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .timeline-point.active .point-dot {
+            background: #ffd166;
+            border-color: #ffd166;
+            box-shadow: 0 0 12px rgba(255, 209, 102, 0.9), 0 0 24px rgba(255, 209, 102, 0.4);
+            transform: scale(1.5);
+        }
+        .timeline-point:hover .point-dot { border-color: #7fa9ff; }
+
+        .timeline-point.visited .point-dot {
+            background: rgba(255, 209, 102, 0.4);
+            border-color: rgba(255, 209, 102, 0.6);
+        }
+
+        .point-label {
+            font-size: 8px;
+            color: #6b7a99;
+            text-align: center;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            transition: color 0.3s ease;
+            max-width: 60px;
+            line-height: 1.2;
+            display: none;
+        }
+        .timeline-point.active .point-label { display: block; color: #ffd166; }
+        .timeline-point:hover .point-label { display: block; color: #aaddff; }
+
+        /* ===== CONTROLES ===== */
+        #controls {
+            position: fixed;
+            top: 80px;
+            right: 30px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
+        #controls.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .ctrl-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(8, 12, 24, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 150, 255, 0.25);
+            color: #b8c5e0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+        .ctrl-btn:hover {
+            background: rgba(100, 150, 255, 0.2);
+            border-color: #7fa9ff;
+            color: #fff;
+            transform: scale(1.08);
+        }
+        .ctrl-btn.active {
+            background: rgba(255, 209, 102, 0.2);
+            border-color: #ffd166;
+            color: #ffd166;
+        }
+
+        /* ===== SETAS ===== */
+        #nav-arrows {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 95%;
+            max-width: 1300px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 90;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        #nav-arrows.visible { opacity: 1; }
+
+        .nav-arrow {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: rgba(8, 12, 24, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 150, 255, 0.3);
+            color: #aaddff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            pointer-events: auto;
+            transition: all 0.2s ease;
+            opacity: 0.6;
+        }
+        .nav-arrow:hover {
+            opacity: 1;
+            background: rgba(100, 150, 255, 0.2);
+            border-color: #7fa9ff;
+            transform: scale(1.1);
+        }
+        .nav-arrow:disabled { opacity: 0.15; cursor: not-allowed; transform: none; }
+
+        /* ===== PROGRESSO ===== */
+        #progress-bar {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            height: 2px;
+            background: linear-gradient(to right, #ff6b35, #ffd166, #4ecdc4, #45aaf2, #a55eea);
+            z-index: 200;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 10px rgba(255, 209, 102, 0.6);
+            opacity: 0;
+        }
+        #progress-bar.visible { opacity: 1; }
+
+        /* ===== AUTOPLAY ===== */
+        #autoplay-indicator {
+            position: fixed;
+            bottom: 145px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 209, 102, 0.12);
+            border: 1px solid rgba(255, 209, 102, 0.4);
+            color: #ffd166;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        #autoplay-indicator.visible { opacity: 1; }
+
+        /* ===== INDICADOR DE CENA ===== */
+        #scene-indicator {
+            position: fixed;
+            bottom: 160px;
+            right: 30px;
+            font-size: 10px;
+            color: rgba(180, 200, 240, 0.5);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            z-index: 100;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        #scene-indicator.visible { opacity: 1; }
+
+        /* ===== HUD CINEMATOGRÁFICO ===== */
+        .corner-marker {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border-color: rgba(255, 255, 255, 0.2);
+            border-style: solid;
+            z-index: 95;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
+        .corner-marker.visible { opacity: 1; }
+        .corner-tl { top: 75px; left: 20px; border-width: 2px 0 0 2px; }
+        .corner-tr { top: 75px; right: 20px; border-width: 2px 2px 0 0; }
+        .corner-bl { bottom: 75px; left: 20px; border-width: 0 0 2px 2px; }
+        .corner-br { bottom: 75px; right: 20px; border-width: 0 2px 2px 0; }
+
+        /* ===== NARRADOR / LEGENDA ===== */
+        #narration {
+            position: fixed;
+            bottom: 200px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 700px;
+            text-align: center;
+            font-size: 15px;
+            color: rgba(220, 235, 255, 0.85);
+            font-style: italic;
+            line-height: 1.6;
+            letter-spacing: 0.3px;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+            text-shadow: 0 2px 20px rgba(0, 0, 0, 0.9);
+            padding: 0 20px;
+        }
+        #narration.visible { opacity: 1; }
+
+        /* ===== ASTEROIDE (elemento DOM para o Mesozoico) ===== */
+        #asteroid-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 160;
+            overflow: hidden;
+        }
+
+        @media (max-width: 768px) {
+            #info-panel { width: calc(100vw - 30px); left: 15px; top: 70px; padding: 16px; }
+            #era-title { font-size: 19px; }
+            #era-desc { font-size: 12px; }
+            .point-label { font-size: 7px; max-width: 45px; }
+            #timeline-container { bottom: 65px; }
+            .nav-arrow { width: 42px; height: 42px; font-size: 20px; }
+            #controls { top: 70px; right: 15px; }
+            .ctrl-btn { width: 38px; height: 38px; }
+            .letterbox { height: 40px; }
+            #progress-bar { top: 40px; }
+            #scene-indicator { display: none; }
+            .corner-marker { display: none; }
+            #intro-tagline { font-size: 14px; padding: 0 10px; }
+            #intro-stats { gap: 20px; }
+            .intro-stat-num { font-size: 24px; }
+            #narration { bottom: 170px; font-size: 12px; }
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.126.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.126.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="letterbox-top" class="letterbox"></div>
+    <div id="letterbox-bottom" class="letterbox"></div>
+    <div id="flash-overlay"></div>
+    <div id="impact-flash"></div>
+    <div id="asteroid-container"></div>
+    <div id="progress-bar" style="width: 0%"></div>
+
+    <div id="canvas-container"></div>
+
+    <div class="corner-marker corner-tl"></div>
+    <div class="corner-marker corner-tr"></div>
+    <div class="corner-marker corner-bl"></div>
+    <div class="corner-marker corner-br"></div>
+
+    <div id="intro-screen">
+        <div id="intro-content">
+            <div id="intro-subtitle">Uma Jornada de 4.6 Bilhões de Anos</div>
+            <h1 id="intro-title">TERRA</h1>
+            <p id="intro-tagline">Do oceano de magma primitivo ao impacto que extinguiu os dinossauros.<br>Uma jornada cinematográfica por 14 momentos que moldaram nosso planeta.</p>
+            <div id="intro-stats">
+                <div class="intro-stat">
+                    <div class="intro-stat-num">14</div>
+                    <div class="intro-stat-label">Cenas</div>
+                </div>
+                <div class="intro-stat">
+                    <div class="intro-stat-num">4.6B</div>
+                    <div class="intro-stat-label">Anos</div>
+                </div>
+                <div class="intro-stat">
+                    <div class="intro-stat-num">7</div>
+                    <div class="intro-stat-label">Eras</div>
+                </div>
+            </div>
+            <button id="intro-btn">
+                Iniciar Jornada
+                <span class="arrow">→</span>
+            </button>
+            <div id="intro-hint">COM ÁUDIO RECOMENDADO</div>
+        </div>
+    </div>
+
+    <div id="info-panel">
+        <div id="era-badge">ERA</div>
+        <div id="era-title">Formação da Terra</div>
+        <div id="era-time">4.6 bilhões de anos atrás</div>
+        <div id="era-desc">Descrição da era geológica.</div>
+        <div id="era-fact">💡 Curiosidade</div>
+    </div>
+
+    <div id="controls">
+        <button class="ctrl-btn" id="btn-play" title="Autoplay (Espaço)">▶</button>
+        <button class="ctrl-btn" id="btn-reset" title="Reiniciar">⟲</button>
+        <button class="ctrl-btn active" id="btn-rotate" title="Rotação automática">🔄</button>
+    </div>
+
+    <div id="nav-arrows">
+        <button class="nav-arrow" id="btn-prev">‹</button>
+        <button class="nav-arrow" id="btn-next">›</button>
+    </div>
+
+    <div id="autoplay-indicator">⏵ REPRODUZINDO HISTÓRIA</div>
+    <div id="scene-indicator">CENA 01 / 14</div>
+    <div id="narration"></div>
+
+    <div id="timeline-container">
+        <div id="timeline"></div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // ============================================================
+        // DADOS: 14 CENAS / EVENTOS MARCANTES
+        // ============================================================
+        const ERAS = [
+            {
+                id: 'hadean', badge: 'HADEANO', title: 'Formação da Terra',
+                time: '4.6 – 4.5 bilhões de anos atrás', shortLabel: 'Formação',
+                desc: 'A Terra se forma a partir do disco protoplanetário. Um oceano de magma cobre o planeta, e bombardeios de asteroides são constantes.',
+                fact: '💡 A temperatura da superfície chegava a 1.200°C — quente o bastante para derreter rochas.',
+                narration: 'No princípio, havia apenas fogo. Um mundo em fusão, girando no vazio.',
+                type: 'magma', atmoColor: 0xff3300, atmoOpacity: 0.18, cloudOpacity: 0.0,
+                glowColor: 0xff4500, glowIntensity: 0.7, rotationSpeed: 0.0004,
+                bgColor: 0x0d0200, earthTint: 0xffffff, magmaIntensity: 1.0,
+                cam: { dist: 3.6, yaw: 0.4, pitch: 0.25 }, motion: 'orbit-slow',
+                event: null,
+            },
+            {
+                id: 'moon', badge: 'HADEANO', title: 'O Impacto que Criou a Lua',
+                time: '4.5 bilhões de anos atrás', shortLabel: 'Lua',
+                desc: 'Um corpo do tamanho de Marte, chamado Theia, colide com a Terra. Os detritos da colisão se fundem em órbita, formando a Lua.',
+                fact: '💡 A colisão foi tão violenta que derreteu boa parte da crosta terrestre.',
+                narration: 'Então, do caos, uma segunda luz nasce. A Lua — nossa companheira eterna.',
+                type: 'impact', atmoColor: 0xff3300, atmoOpacity: 0.2, cloudOpacity: 0.0,
+                glowColor: 0xffaa00, glowIntensity: 0.9, rotationSpeed: 0.0004,
+                bgColor: 0x1a0500, earthTint: 0xffffff, magmaIntensity: 0.9,
+                cam: { dist: 4.2, yaw: -0.6, pitch: 0.3 }, motion: 'impact-pullback',
+                event: 'moon-formation',
+            },
+            {
+                id: 'archean', badge: 'ARQUEANO', title: 'Primeiros Oceanos',
+                time: '4.0 – 3.8 bilhões de anos atrás', shortLabel: 'Oceanos',
+                desc: 'A crosta esfria e o vapor d\'água se condensa, formando os primeiros oceanos. A atmosfera ainda é tóxica, sem oxigênio livre.',
+                fact: '💡 A chuva caiu por milhões de anos até formar os oceanos.',
+                narration: 'A fúria cede lugar à água. Oceanos primitivos cobrem o mundo.',
+                type: 'early', atmoColor: 0x4a90c2, atmoOpacity: 0.14, cloudOpacity: 0.2,
+                glowColor: 0x1a4a6e, glowIntensity: 0.4, rotationSpeed: 0.0005,
+                bgColor: 0x050510, earthTint: 0xaaccff, magmaIntensity: 0.0,
+                cam: { dist: 3.4, yaw: -0.5, pitch: 0.15 }, motion: 'dolly-in-slow',
+                event: null,
+            },
+            {
+                id: 'life', badge: 'ARQUEANO', title: 'O Primeiro Sopro de Vida',
+                time: '3.5 bilhões de anos atrás', shortLabel: 'Vida',
+                desc: 'Nos oceanos primitivos, moléculas orgânicas se organizam em estruturas capazes de se replicar. A vida microbiana surge — estromatólitos são a evidência mais antiga.',
+                fact: '💡 As bactérias mais antigas conhecidas têm 3.5 bilhões de anos, encontradas na Austrália.',
+                narration: 'Nas profundezas quentes, algo desperta. A matéria se torna vida.',
+                type: 'life-early', atmoColor: 0x4a90c2, atmoOpacity: 0.16, cloudOpacity: 0.25,
+                glowColor: 0x2a8a5a, glowIntensity: 0.5, rotationSpeed: 0.00055,
+                bgColor: 0x050510, earthTint: 0xccffdd, magmaIntensity: 0.0,
+                cam: { dist: 2.9, yaw: 0.3, pitch: -0.15 }, motion: 'dive-down',
+                event: 'life-pulse',
+            },
+            {
+                id: 'proterozoic', badge: 'PROTEROZOICO', title: 'A Grande Oxidação',
+                time: '2.4 bilhões de anos atrás', shortLabel: 'Oxidação',
+                desc: 'Cianobactérias realizam fotossíntese e liberam oxigênio, transformando a atmosfera para sempre. O ferro dos oceanos enferruja e precipita.',
+                fact: '💡 O oxigênio era venenoso para a maioria das formas de vida da época.',
+                narration: 'A atmosfera muda. O planeta respira pela primeira vez.',
+                type: 'oxidation', atmoColor: 0x88bbdd, atmoOpacity: 0.18, cloudOpacity: 0.35,
+                glowColor: 0x4a9b8a, glowIntensity: 0.45, rotationSpeed: 0.00055,
+                bgColor: 0x050510, earthTint: 0xbbddff, magmaIntensity: 0.0,
+                cam: { dist: 3.3, yaw: 0.6, pitch: -0.2 }, motion: 'pan-up',
+                event: null,
+            },
+            {
+                id: 'ice', badge: 'PROTEROZOICO', title: 'Terra Bola de Neve',
+                time: '720 – 635 milhões de anos atrás', shortLabel: 'Bola de Neve',
+                desc: 'Uma glaciação global congela praticamente toda a superfície da Terra, do polo ao equador. A vida sobrevive em bolsões quentes ao redor de vulcões submarinos.',
+                fact: '💡 A camada de gelo pode ter chegado a 1 km de espessura no equador.',
+                narration: 'O mundo inteiro congela. Um silêncio branco cobre o planeta.',
+                type: 'ice', atmoColor: 0x88bbdd, atmoOpacity: 0.2, cloudOpacity: 0.3,
+                glowColor: 0x88ccff, glowIntensity: 0.5, rotationSpeed: 0.0005,
+                bgColor: 0x0a1520, earthTint: 0xddeeff, magmaIntensity: 0.0,
+                cam: { dist: 3.2, yaw: -0.7, pitch: 0.2 }, motion: 'cold-drift',
+                event: null,
+            },
+            {
+                id: 'paleozoic', badge: 'PALEOZOICO', title: 'Explosão Cambriana',
+                time: '541 milhões de anos atrás', shortLabel: 'Cambriana',
+                desc: 'Em um intervalo relativamente curto, a maioria dos grandes grupos animais aparece no registro fóssil. Olhos, conchas e esqueletos surgem pela primeira vez.',
+                fact: '💡 Em apenas 20 milhões de anos, a diversidade de vida explodiu como nunca antes.',
+                narration: 'A vida se multiplica. Formas estranhas surgem nos oceanos.',
+                type: 'life', atmoColor: 0x6acc9a, atmoOpacity: 0.18, cloudOpacity: 0.4,
+                glowColor: 0x3a8a5a, glowIntensity: 0.35, rotationSpeed: 0.0006,
+                bgColor: 0x050510, earthTint: 0xffffff, magmaIntensity: 0.0,
+                cam: { dist: 3.2, yaw: -0.3, pitch: 0.3 }, motion: 'arc-right',
+                event: null,
+            },
+            {
+                id: 'land', badge: 'PALEOZOICO', title: 'A Conquista da Terra Firme',
+                time: '470 – 360 milhões de anos atrás', shortLabel: 'Terra Firme',
+                desc: 'Plantas colonizam a terra firme, transformando a paisagem em florestas. Anfíbios e depois répteis saem da água. A atmosfera se enche de oxigênio.',
+                fact: '💡 As primeiras florestas fizeram o nível de oxigênio chegar a 35% — hoje é 21%.',
+                narration: 'A vida deixa os oceanos. A terra verde se ergue.',
+                type: 'forest', atmoColor: 0x7acc6a, atmoOpacity: 0.2, cloudOpacity: 0.42,
+                glowColor: 0x5a9a3a, glowIntensity: 0.4, rotationSpeed: 0.0006,
+                bgColor: 0x050510, earthTint: 0xeeffee, magmaIntensity: 0.0,
+                cam: { dist: 3.1, yaw: 0.5, pitch: 0.1 }, motion: 'orbit-slow',
+                event: null,
+            },
+            {
+                id: 'permian', badge: 'PALEOZOICO', title: 'A Grande Extinção',
+                time: '252 milhões de anos atrás', shortLabel: 'Extinção',
+                desc: 'A maior extinção em massa da história elimina 96% das espécies marinhas e 70% das terrestres. Erupções vulcânicas na Sibéria são a causa provável.',
+                fact: '💡 Conhecida como "A Grande Morte", quase acabou com a vida na Terra.',
+                narration: 'Quase tudo morre. O planeta beira o silêncio absoluto.',
+                type: 'extinction', atmoColor: 0x8a3a2a, atmoOpacity: 0.25, cloudOpacity: 0.55,
+                glowColor: 0x8a2a1a, glowIntensity: 0.5, rotationSpeed: 0.0006,
+                bgColor: 0x1a0805, earthTint: 0xccaa88, magmaIntensity: 0.15,
+                cam: { dist: 3.5, yaw: -0.4, pitch: 0.35 }, motion: 'shake-impact',
+                event: null,
+            },
+            {
+                id: 'mesozoic', badge: 'MESOZOICO', title: 'A Era dos Dinossauros',
+                time: '230 – 66 milhões de anos atrás', shortLabel: 'Dinossauros',
+                desc: 'Os dinossauros dominam a Terra por mais de 150 milhões de anos. Pangeia se fragmenta, separando os continentes. Plantas com flores surgem e se diversificam.',
+                fact: '💡 Alguns dinossauros tinham penas e eram do tamanho de um pombo.',
+                narration: 'Gigantes caminham sobre a Terra. O planeta é deles.',
+                type: 'normal', atmoColor: 0x7acc6a, atmoOpacity: 0.2, cloudOpacity: 0.45,
+                glowColor: 0x4a7a3a, glowIntensity: 0.3, rotationSpeed: 0.00065,
+                bgColor: 0x050510, earthTint: 0xffffff, magmaIntensity: 0.0,
+                cam: { dist: 3.15, yaw: 0.5, pitch: 0.1 }, motion: 'orbit-slow',
+                event: null,
+            },
+            {
+                id: 'asteroid', badge: 'MESOZOICO', title: 'O Impacto do Asteroide',
+                time: '66 milhões de anos atrás', shortLabel: 'Impacto',
+                desc: 'Um asteroide de 10 km atinge a península de Yucatán, no México. A explosão equivale a bilhões de bombas atômicas. 75% das espécies são extintas.',
+                fact: '💡 A cratera de Chicxulub tem 180 km de diâmetro e 20 km de profundidade.',
+                narration: 'Do céu, o fogo. Em um instante, um mundo termina.',
+                type: 'asteroid-impact', atmoColor: 0xff4400, atmoOpacity: 0.3, cloudOpacity: 0.6,
+                glowColor: 0xff6600, glowIntensity: 1.2, rotationSpeed: 0.0007,
+                bgColor: 0x2a0800, earthTint: 0xffaa88, magmaIntensity: 0.4,
+                cam: { dist: 3.8, yaw: -0.8, pitch: 0.45 }, motion: 'impact-shake',
+                event: 'asteroid',
+            },
+            {
+                id: 'cenozoic', badge: 'CENOZOICO', title: 'Ascensão dos Mamíferos',
+                time: '66 – 2 milhões de anos atrás', shortLabel: 'Mamíferos',
+                desc: 'Após a extinção dos dinossauros, mamíferos se diversificam rapidamente. Os continentes assumem formas próximas das atuais. O clima esfria e as savanas se expandem.',
+                fact: '💡 Os primeiros primatas surgiram há cerca de 55 milhões de anos.',
+                narration: 'Pequenos sobreviventes herdam o mundo. E crescem.',
+                type: 'normal', atmoColor: 0x6ab0e0, atmoOpacity: 0.16, cloudOpacity: 0.45,
+                glowColor: 0x3a6a9a, glowIntensity: 0.35, rotationSpeed: 0.0006,
+                bgColor: 0x050510, earthTint: 0xffffff, magmaIntensity: 0.0,
+                cam: { dist: 3.1, yaw: -0.7, pitch: 0.15 }, motion: 'dolly-out',
+                event: null,
+            },
+            {
+                id: 'humans', badge: 'CENOZOICO', title: 'O Surgimento dos Hominídeos',
+                time: '300 mil anos atrás', shortLabel: 'Humanos',
+                desc: 'O Homo sapiens surge na África e começa sua migração pelo planeta. O fogo, as ferramentas e a linguagem transformam a relação da vida com a Terra.',
+                fact: '💡 Todos os humanos vivos hoje descendem de populações que viveram na África há 300 mil anos.',
+                narration: 'Uma nova consciência desperta. Olhos que enxergam o cosmos.',
+                type: 'humans', atmoColor: 0x6ab0e0, atmoOpacity: 0.16, cloudOpacity: 0.4,
+                glowColor: 0x5a8aaa, glowIntensity: 0.4, rotationSpeed: 0.0006,
+                bgColor: 0x050510, earthTint: 0xffffff, magmaIntensity: 0.0,
+                cam: { dist: 2.9, yaw: 0.4, pitch: 0.3 }, motion: 'pull-back-reveal',
+                event: 'city-lights-soft',
+            },
+            {
+                id: 'holocene', badge: 'HOLOCENO', title: 'A Era Humana',
+                time: '10 mil anos atrás – presente', shortLabel: 'Hoje',
+                desc: 'A civilização humana se expande por todo o planeta. Cidades, agricultura e tecnologia transformam a paisagem. Pela primeira vez, uma espécie altera o clima global.',
+                fact: '💡 A atividade humana já alterou cerca de 70% da superfície terrestre do planeta.',
+                narration: 'Agora, o planeta olha para si mesmo. E a história continua.',
+                type: 'modern', atmoColor: 0x6ab0e0, atmoOpacity: 0.14, cloudOpacity: 0.35,
+                glowColor: 0x2a6a9a, glowIntensity: 0.3, rotationSpeed: 0.0006,
+                bgColor: 0x050510, earthTint: 0xffffff, magmaIntensity: 0.0,
+                cam: { dist: 3.0, yaw: 0.2, pitch: 0.4 }, motion: 'pull-back-reveal',
+                event: 'city-lights',
+            }
+        ];
+
+        // ============================================================
+        // SETUP
+        // ============================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x02030a);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2000);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.enableZoom = true;
+        controls.enablePan = false;
+        controls.rotateSpeed = 0.5;
+        controls.zoomSpeed = 0.6;
+        controls.minDistance = 1.7;
+        controls.maxDistance = 6.0;
+        controls.autoRotate = false;
+        controls.target.set(0, 0, 0);
+        controls.enabled = false;
+
+        // ============================================================
+        // LUZES
+        // ============================================================
+        const ambientLight = new THREE.AmbientLight(0x404060, 0.7);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfff5e6, 2.2);
+        sunLight.position.set(5, 3, 5);
+        scene.add(sunLight);
+
+        const fillLight = new THREE.DirectionalLight(0x4466cc, 0.4);
+        fillLight.position.set(-3, -1, -2);
+        scene.add(fillLight);
+
+        const magmaLight = new THREE.PointLight(0xff4400, 0, 3);
+        magmaLight.position.set(0, 0, 0.5);
+        scene.add(magmaLight);
+
+        // ============================================================
+        // TEXTURAS
+        // ============================================================
+        const textureLoader = new THREE.TextureLoader();
+        const earthMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg');
+        const cloudMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_clouds_1024.png');
+        const specularMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_specular_2048.jpg');
+        const normalMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_normal_2048.jpg');
+
+        // ============================================================
+        // SHADERS (magma + terra)
+        // ============================================================
+        const magmaVertexShader = `
+            varying vec2 vUv; varying vec3 vNormal; varying vec3 vPosition;
+            void main() {
+                vUv = uv; vNormal = normalize(normalMatrix * normal); vPosition = position;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `;
+
+        const magmaFragmentShader = `
+            uniform float uTime; uniform float uIntensity;
+            varying vec2 vUv; varying vec3 vNormal; varying vec3 vPosition;
+            vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+            vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+            float snoise(vec3 v) {
+                const vec2 C = vec2(1.0/6.0, 1.0/3.0); const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+                vec3 i  = floor(v + dot(v, C.yyy)); vec3 x0 = v - i + dot(i, C.xxx);
+                vec3 g = step(x0.yzx, x0.xyz); vec3 l = 1.0 - g;
+                vec3 i1 = min(g.xyz, l.zxy); vec3 i2 = max(g.xyz, l.zxy);
+                vec3 x1 = x0 - i1 + C.xxx; vec3 x2 = x0 - i2 + C.yyy; vec3 x3 = x0 - D.yyy;
+                i = mod289(i);
+                vec4 p = permute(permute(permute(
+                    i.z + vec4(0.0, i1.z, i2.z, 1.0))
+                    + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+                    + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+                float n_ = 0.142857142857; vec3 ns = n_ * D.wyz - D.xzx;
+                vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+                vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);
+                vec4 x = x_ * ns.x + ns.yyyy; vec4 y = y_ * ns.x + ns.yyyy;
+                vec4 h = 1.0 - abs(x) - abs(y);
+                vec4 b0 = vec4(x.xy, y.xy); vec4 b1 = vec4(x.zw, y.zw);
+                vec4 s0 = floor(b0) * 2.0 + 1.0; vec4 s1 = floor(b1) * 2.0 + 1.0;
+                vec4 sh = -step(h, vec4(0.0));
+                vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+                vec3 p0 = vec3(a0.xy, h.x); vec3 p1 = vec3(a0.zw, h.y);
+                vec3 p2 = vec3(a1.xy, h.z); vec3 p3 = vec3(a1.zw, h.w);
+                vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+                p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+                vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+                m = m * m;
+                return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+            }
+            void main() {
+                vec3 p = vPosition * 3.0;
+                float n1 = snoise(p + vec3(0.0, 0.0, uTime * 0.15));
+                float n2 = snoise(p * 2.5 + vec3(uTime * 0.1, 0.0, 0.0));
+                float n3 = snoise(p * 5.0 + vec3(0.0, uTime * 0.2, 0.0));
+                float cracks = abs(n1) * abs(n2) * 1.8 + n3 * 0.3;
+                cracks = smoothstep(0.05, 0.65, cracks);
+                vec3 rockColor = vec3(0.06, 0.02, 0.01);
+                vec3 magmaHot = vec3(1.0, 0.55, 0.05);
+                vec3 magmaCool = vec3(0.9, 0.15, 0.0);
+                vec3 magmaColor = mix(magmaCool, magmaHot, n1 * 0.5 + 0.5);
+                vec3 finalColor = mix(rockColor, magmaColor, cracks);
+                float glow = pow(cracks, 2.0) * (0.7 + 0.3 * sin(uTime * 2.0 + n2 * 5.0));
+                finalColor += vec3(1.0, 0.4, 0.0) * glow * 0.8;
+                finalColor *= uIntensity;
+                vec3 light = normalize(vec3(1.0, 1.0, 1.0));
+                float diff = max(dot(vNormal, light), 0.0);
+                finalColor *= (0.6 + 0.4 * diff);
+                gl_FragColor = vec4(finalColor, 1.0);
+            }
+        `;
+
+        const earthVertexShader = `
+            varying vec2 vUv; varying vec3 vNormal; varying vec3 vViewPosition;
+            void main() {
+                vUv = uv; vNormal = normalize(normalMatrix * normal);
+                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                vViewPosition = -mvPosition.xyz;
+                gl_Position = projectionMatrix * mvPosition;
+            }
+        `;
+
+        const earthFragmentShader = `
+            uniform sampler2D uMap; uniform sampler2D uSpecularMap; uniform sampler2D uNormalMap;
+            uniform vec3 uTint; uniform float uTintStrength;
+            uniform vec3 uEmissive; uniform float uEmissiveIntensity;
+            uniform float uIceFactor; uniform float uCityLights;
+            uniform vec3 uLightDirection; uniform vec3 uAmbientColor; uniform float uShininess;
+            varying vec2 vUv; varying vec3 vNormal; varying vec3 vViewPosition;
+            void main() {
+                vec4 baseColor = texture2D(uMap, vUv);
+                vec3 normalTex = texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0;
+                vec3 N = normalize(vNormal + normalTex * 0.5);
+                vec3 tintedColor = mix(baseColor.rgb, uTint * baseColor.rgb, uTintStrength);
+                float iceNoise = sin(vUv.x * 50.0) * cos(vUv.y * 50.0) * 0.5 + 0.5;
+                tintedColor = mix(tintedColor, vec3(0.85, 0.92, 1.0), uIceFactor * iceNoise * 0.6);
+                vec3 L = normalize(uLightDirection);
+                float diff = max(dot(N, L), 0.0);
+                vec3 V = normalize(vViewPosition);
+                vec3 H = normalize(L + V);
+                float specMask = texture2D(uSpecularMap, vUv).r;
+                float spec = pow(max(dot(normalize(vNormal), H), 0.0), uShininess) * specMask;
+                vec3 ambient = uAmbientColor * tintedColor;
+                vec3 diffuse = tintedColor * diff * 1.2;
+                vec3 specularColor = vec3(0.9, 0.95, 1.0) * spec * 0.6;
+                vec3 emissive = uEmissive * uEmissiveIntensity;
+
+                // Luzes de cidades (aparecem no lado escuro)
+                float nightSide = 1.0 - diff;
+                float cityGlow = uCityLights * nightSide * (0.5 + 0.5 * specMask);
+                vec3 cityColor = vec3(1.0, 0.85, 0.5) * cityGlow * 0.6;
+
+                vec3 finalColor = ambient + diffuse + specularColor + emissive + cityColor;
+                float fresnel = pow(1.0 - max(dot(normalize(vNormal), V), 0.0), 2.5);
+                finalColor += vec3(0.3, 0.55, 1.0) * fresnel * 0.35;
+                gl_FragColor = vec4(finalColor, 1.0);
+            }
+        `;
+
+        const magmaMaterial = new THREE.ShaderMaterial({
+            vertexShader: magmaVertexShader, fragmentShader: magmaFragmentShader,
+            uniforms: { uTime: { value: 0 }, uIntensity: { value: 1.0 } },
+        });
+
+        const earthMaterial = new THREE.ShaderMaterial({
+            vertexShader: earthVertexShader, fragmentShader: earthFragmentShader,
+            uniforms: {
+                uMap: { value: earthMap }, uSpecularMap: { value: specularMap }, uNormalMap: { value: normalMap },
+                uTint: { value: new THREE.Color(0xffffff) }, uTintStrength: { value: 0.0 },
+                uEmissive: { value: new THREE.Color(0x000000) }, uEmissiveIntensity: { value: 0.0 },
+                uIceFactor: { value: 0.0 }, uCityLights: { value: 0.0 },
+                uLightDirection: { value: new THREE.Vector3(5, 3, 5).normalize() },
+                uAmbientColor: { value: new THREE.Color(0x404060) }, uShininess: { value: 12.0 },
+            },
+        });
+
+        // ============================================================
+        // MESHES
+        // ============================================================
+        const earthGeometry = new THREE.SphereGeometry(1, 96, 96);
+        const earth = new THREE.Mesh(earthGeometry, earthMaterial);
+        earth.rotation.y = 2.5;
+        scene.add(earth);
+
+        const magmaMesh = new THREE.Mesh(earthGeometry, magmaMaterial);
+        magmaMesh.rotation.y = 2.5;
+        scene.add(magmaMesh);
+
+        const cloudGeometry = new THREE.SphereGeometry(1.006, 64, 64);
+        const cloudMaterial = new THREE.MeshPhongMaterial({
+            map: cloudMap, transparent: true, opacity: 0.0,
+            blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
+        });
+        const clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
+        clouds.rotation.y = 2.5;
+        scene.add(clouds);
+
+        const atmosphereGeometry = new THREE.SphereGeometry(1.025, 64, 64);
+        const atmosphereMaterial = new THREE.MeshPhongMaterial({
+            color: ERAS[0].atmoColor, transparent: true, opacity: ERAS[0].atmoOpacity,
+            side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
+        });
+        const atmosphere = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
+        scene.add(atmosphere);
+
+        const glowGeometry = new THREE.SphereGeometry(1.18, 32, 32);
+        const glowMaterial = new THREE.MeshBasicMaterial({
+            color: ERAS[0].glowColor, transparent: true, opacity: 0.0,
+            side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
+        });
+        const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+        scene.add(glow);
+
+        // ============================================================
+        // LUA (aparece a partir da cena 2)
+        // ============================================================
+        const moonGeometry = new THREE.SphereGeometry(0.27, 32, 32);
+        const moonMaterial = new THREE.MeshPhongMaterial({
+            color: 0xaaaaaa, emissive: 0x222222, shininess: 5,
+        });
+        const moon = new THREE.Mesh(moonGeometry, moonMaterial);
+        moon.visible = false;
+        moon.position.set(3, 0.5, 0);
+        scene.add(moon);
+
+        // Anel de detritos (impacto)
+        const debrisGeometry = new THREE.RingGeometry(1.3, 1.5, 64);
+        const debrisMaterial = new THREE.MeshBasicMaterial({
+            color: 0xffaa44, transparent: true, opacity: 0.0,
+            side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+        });
+        const debrisRing = new THREE.Mesh(debrisGeometry, debrisMaterial);
+        debrisRing.rotation.x = Math.PI / 2;
+        scene.add(debrisRing);
+
+        // ============================================================
+        // ESTRELAS
+        // ============================================================
+        function createStars(count, radiusMin, radiusMax, size, color, opacity) {
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            for (let i = 0; i < count * 3; i += 3) {
+                const r = radiusMin + Math.random() * (radiusMax - radiusMin);
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+                positions[i] = r * Math.sin(phi) * Math.cos(theta);
+                positions[i+1] = r * Math.sin(phi) * Math.sin(theta);
+                positions[i+2] = r * Math.cos(phi);
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({
+                color, size, transparent: true, opacity,
+                blending: THREE.AdditiveBlending, sizeAttenuation: true,
+            });
+            return new THREE.Points(geo, mat);
+        }
+
+        const stars1 = createStars(6000, 50, 200, 0.25, 0xffffff, 0.9);
+        const stars2 = createStars(800, 80, 300, 0.4, 0xaaccff, 0.7);
+        scene.add(stars1, stars2);
+
+        // ============================================================
+        // ESTADO
+        // ============================================================
+        let currentIndex = 0;
+        let isTransitioning = false;
+        let autoRotate = true;
+        let autoplayTimer = null;
+        let isAutoplay = false;
+        const AUTOPLAY_DURATION = 15000;
+        let introActive = true;
+        const visitedEras = new Set();
+
+        const state = {
+            atmoColor: new THREE.Color(ERAS[0].atmoColor),
+            glowColor: new THREE.Color(ERAS[0].glowColor),
+            bgColor: new THREE.Color(ERAS[0].bgColor),
+            atmoOpacity: ERAS[0].atmoOpacity,
+            cloudOpacity: ERAS[0].cloudOpacity,
+            glowOpacity: ERAS[0].glowIntensity * 0.3,
+            magmaIntensity: 1.0,
+            earthTintStrength: 0.0,
+            earthTint: new THREE.Color(0xffffff),
+            iceFactor: 0.0,
+            cityLights: 0.0,
+            moonOpacity: 0.0,
+            debrisOpacity: 0.0,
+        };
+
+        // ============================================================
+        // CÂMERA CINEMATOGRÁFICA
+        // ============================================================
+        const camState = {
+            mode: 'intro',
+            targetDist: 3.6, targetYaw: 0, targetPitch: 0.2,
+            dist: 4.5, yaw: 0, pitch: 0.1,
+            lookAt: new THREE.Vector3(0, 0, 0),
+        };
+
+        function sphericalToPosition(dist, yaw, pitch, target = new THREE.Vector3(0,0,0)) {
+            const x = dist * Math.cos(pitch) * Math.sin(yaw);
+            const y = dist * Math.sin(pitch);
+            const z = dist * Math.cos(pitch) * Math.cos(yaw);
+            return new THREE.Vector3(target.x + x, target.y + y, target.z + z);
+        }
+
+        function applyCameraState() {
+            const pos = sphericalToPosition(camState.dist, camState.yaw, camState.pitch);
+            camera.position.copy(pos);
+            camera.lookAt(camState.lookAt);
+        }
+
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        function cinematicTransition(from, to, options = {}) {
+            return new Promise((resolve) => {
+                const duration = options.duration || 2600;
+                const arc = options.arc !== undefined ? options.arc : 0.3;
+                const fovChange = options.fovChange || 0;
+                const startTime = performance.now();
+                const startFov = camera.fov;
+
+                function step() {
+                    const elapsed = performance.now() - startTime;
+                    const t = Math.min(elapsed / duration, 1);
+                    const eased = easeInOutCubic(t);
+
+                    camState.dist = from.dist + (to.dist - from.dist) * eased;
+                    let yawDelta = to.yaw - from.yaw;
+                    while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+                    while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+                    camState.yaw = from.yaw + yawDelta * eased;
+                    camState.pitch = from.pitch + (to.pitch - from.pitch) * eased;
+
+                    const arcOffset = Math.sin(t * Math.PI) * arc;
+                    camState.pitch += arcOffset;
+
+                    if (fovChange !== 0) {
+                        const fovT = Math.sin(t * Math.PI);
+                        camera.fov = startFov + fovChange * fovT;
+                        camera.updateProjectionMatrix();
+                    }
+                    camState.lookAt.set(0, 0, 0);
+                    applyCameraState();
+
+                    if (t < 1) requestAnimationFrame(step);
+                    else {
+                        if (fovChange !== 0) {
+                            camera.fov = startFov;
+                            camera.updateProjectionMatrix();
+                        }
+                        resolve();
+                    }
+                }
+                step();
+            });
+        }
+
+        function applyIdleMotion(elapsed) {
+            if (camState.mode !== 'idle') return;
+            const motion = ERAS[currentIndex].motion;
+            switch (motion) {
+                case 'orbit-slow':
+                    camState.yaw += 0.0008;
+                    camState.pitch = ERAS[currentIndex].cam.pitch + Math.sin(elapsed * 0.4) * 0.05;
+                    break;
+                case 'dolly-in-slow':
+                    camState.dist = ERAS[currentIndex].cam.dist - 0.15 + Math.sin(elapsed * 0.3) * 0.1;
+                    camState.yaw += 0.0004;
+                    break;
+                case 'pan-up':
+                    camState.pitch = ERAS[currentIndex].cam.pitch + Math.sin(elapsed * 0.35) * 0.12;
+                    camState.yaw += 0.0003;
+                    break;
+                case 'arc-right':
+                    camState.yaw += 0.0012;
+                    camState.pitch = ERAS[currentIndex].cam.pitch + Math.sin(elapsed * 0.5) * 0.08;
+                    break;
+                case 'shake-impact':
+                    camState.yaw += 0.0005;
+                    camState.pitch = ERAS[currentIndex].cam.pitch + Math.sin(elapsed * 2.0) * 0.01 * Math.max(0, Math.sin(elapsed * 0.5));
+                    camState.dist = ERAS[currentIndex].cam.dist + Math.sin(elapsed * 3.0) * 0.02 * Math.max(0, Math.sin(elapsed * 0.4));
+                    break;
+                case 'dolly-out':
+                    camState.dist = ERAS[currentIndex].cam.dist + 0.1 + Math.sin(elapsed * 0.25) * 0.08;
+                    camState.yaw += 0.0004;
+                    break;
+                case 'pull-back-reveal':
+                    camState.pitch = ERAS[currentIndex].cam.pitch + Math.sin(elapsed * 0.3) * 0.06;
+                    camState.yaw += 0.0005;
+                    camState.dist = ERAS[currentIndex].cam.dist + 0.05;
+                    break;
+                case 'dive-down':
+                    camState.pitch = ERAS[currentIndex].cam.pitch + Math.sin(elapsed * 0.4) * 0.06;
+                    camState.yaw += 0.0006;
+                    camState.dist = ERAS[currentIndex].cam.dist - 0.05 + Math.sin(elapsed * 0.3) * 0.05;
+                    break;
+                case 'cold-drift':
+                    camState.yaw += 0.0003;
+                    camState.pitch = ERAS[currentIndex].cam.pitch + Math.sin(elapsed * 0.2) * 0.04;
+                    camState.dist = ERAS[currentIndex].cam.dist + Math.sin(elapsed * 0.15) * 0.1;
+                    break;
+                case 'impact-pullback':
+                    camState.dist = ERAS[currentIndex].cam.dist + 0.05 + Math.sin(elapsed * 0.3) * 0.08;
+                    camState.yaw += 0.0004;
+                    break;
+                case 'impact-shake':
+                    camState.yaw += 0.0004;
+                    camState.pitch = ERAS[currentIndex].cam.pitch + Math.sin(elapsed * 1.5) * 0.015 * Math.max(0, Math.sin(elapsed * 0.3));
+                    break;
+            }
+        }
+
+        // ============================================================
+        // DOM
+        // ============================================================
+        const eraBadge = document.getElementById('era-badge');
+        const eraTitle = document.getElementById('era-title');
+        const eraTime = document.getElementById('era-time');
+        const eraDesc = document.getElementById('era-desc');
+        const eraFact = document.getElementById('era-fact');
+        const progressBar = document.getElementById('progress-bar');
+        const timelineEl = document.getElementById('timeline');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnPlay = document.getElementById('btn-play');
+        const btnReset = document.getElementById('btn-reset');
+        const btnRotate = document.getElementById('btn-rotate');
+        const autoplayIndicator = document.getElementById('autoplay-indicator');
+        const sceneIndicator = document.getElementById('scene-indicator');
+        const flashOverlay = document.getElementById('flash-overlay');
+        const impactFlash = document.getElementById('impact-flash');
+        const introScreen = document.getElementById('intro-screen');
+        const introBtn = document.getElementById('intro-btn');
+        const infoPanel = document.getElementById('info-panel');
+        const timelineContainer = document.getElementById('timeline-container');
+        const controlsEl = document.getElementById('controls');
+        const navArrows = document.getElementById('nav-arrows');
+        const cornerMarkers = document.querySelectorAll('.corner-marker');
+        const narrationEl = document.getElementById('narration');
+        const asteroidContainer = document.getElementById('asteroid-container');
+
+        // ============================================================
+        // INTRO
+        // ============================================================
+        function initIntroCamera() {
+            camState.mode = 'intro';
+            camState.dist = 4.5;
+            camState.yaw = 0;
+            camState.pitch = 0.15;
+            applyCameraState();
+        }
+
+        introBtn.addEventListener('click', startJourney);
+
+        async function startJourney() {
+            if (!introActive) return;
+            introActive = false;
+            introScreen.classList.add('hidden');
+
+            camState.mode = 'transition';
+            const from = { dist: camState.dist, yaw: camState.yaw, pitch: camState.pitch };
+            const to = { dist: ERAS[0].cam.dist, yaw: ERAS[0].cam.yaw, pitch: ERAS[0].cam.pitch };
+
+            triggerFlash('#ff4400', 600);
+            await new Promise(r => setTimeout(r, 300));
+
+            await cinematicTransition(from, to, { duration: 3000, arc: 0.2, fovChange: -8 });
+
+            controls.enabled = true;
+            controls.autoRotate = false;
+
+            infoPanel.classList.add('visible');
+            timelineContainer.classList.add('visible');
+            controlsEl.classList.add('visible');
+            navArrows.classList.add('visible');
+            progressBar.classList.add('visible');
+            sceneIndicator.classList.add('visible');
+            cornerMarkers.forEach(m => m.classList.add('visible'));
+
+            visitedEras.add(0);
+            applyVisualState();
+            updateTimelineVisited();
+            showNarration(ERAS[0].narration);
+
+            camState.mode = 'idle';
+        }
+
+        // ============================================================
+        // TIMELINE
+        // ============================================================
+        function buildTimeline() {
+            timelineEl.innerHTML = '';
+            ERAS.forEach((era, index) => {
+                const point = document.createElement('div');
+                point.className = 'timeline-point';
+                point.dataset.index = index;
+                point.innerHTML = `
+                    <div class="point-dot"></div>
+                    <div class="point-label">${era.shortLabel}</div>
+                `;
+                point.addEventListener('click', () => {
+                    if (isTransitioning || introActive) return;
+                    stopAutoplay();
+                    goToEra(index);
+                });
+                timelineEl.appendChild(point);
+            });
+            updateTimelineActive();
+        }
+
+        function updateTimelineActive() {
+            document.querySelectorAll('.timeline-point').forEach((el, i) => {
+                el.classList.toggle('active', i === currentIndex);
+            });
+        }
+
+        function updateTimelineVisited() {
+            document.querySelectorAll('.timeline-point').forEach((el, i) => {
+                el.classList.toggle('visited', visitedEras.has(i));
+            });
+        }
+
+        // ============================================================
+        // NARRAÇÃO
+        // ============================================================
+        let narrationTimer = null;
+        function showNarration(text) {
+            if (!text) return;
+            narrationEl.textContent = `"${text}"`;
+            narrationEl.classList.add('visible');
+            if (narrationTimer) clearTimeout(narrationTimer);
+            narrationTimer = setTimeout(() => {
+                narrationEl.classList.remove('visible');
+            }, 6500);
+        }
+
+        // ============================================================
+        // EFEITOS
+        // ============================================================
+        function triggerFlash(color = '#ffffff', duration = 400) {
+            flashOverlay.style.background = color;
+            flashOverlay.style.transition = 'none';
+            flashOverlay.style.opacity = '0.8';
+            void flashOverlay.offsetWidth;
+            flashOverlay.style.transition = `opacity ${duration}ms ease-out`;
+            flashOverlay.style.opacity = '0';
+        }
+
+        function triggerImpactFlash() {
+            impactFlash.style.transition = 'none';
+            impactFlash.style.opacity = '1';
+            void impactFlash.offsetWidth;
+            impactFlash.style.transition = 'opacity 1.5s ease-out';
+            impactFlash.style.opacity = '0';
+        }
+
+        function cameraShake(intensity = 0.05, duration = 600) {
+            const startTime = performance.now();
+            const originalLookAt = camState.lookAt.clone();
+            function shake() {
+                const elapsed = performance.now() - startTime;
+                if (elapsed > duration) {
+                    camState.lookAt.copy(originalLookAt);
+                    return;
+                }
+                const decay = 1 - elapsed / duration;
+                camState.lookAt.x = originalLookAt.x + (Math.random() - 0.5) * intensity * decay;
+                camState.lookAt.y = originalLookAt.y + (Math.random() - 0.5) * intensity * decay;
+                camState.lookAt.z = originalLookAt.z + (Math.random() - 0.5) * intensity * decay;
+                requestAnimationFrame(shake);
+            }
+            shake();
+        }
+
+        // ============================================================
+        // ASTEROIDE (elemento DOM que cai na tela)
+        // ============================================================
+        function spawnAsteroid() {
+            // Cria um elemento DOM que simula o asteroide caindo
+            const asteroid = document.createElement('div');
+            const size = 60 + Math.random() * 40;
+            asteroid.style.cssText = `
+                position: absolute;
+                top: -100px;
+                left: -100px;
+                width: ${size}px;
+                height: ${size}px;
+                border-radius: 50%;
+                background: radial-gradient(circle at 30% 30%, #ffaa44, #cc3300 50%, #330a00);
+                box-shadow: 0 0 40px 10px rgba(255, 100, 0, 0.7), 0 0 80px 20px rgba(255, 50, 0, 0.4);
+                pointer-events: none;
+                transition: top 1.2s cubic-bezier(0.4, 0, 1, 1), left 1.2s cubic-bezier(0.4, 0, 1, 1), opacity 0.3s ease;
+                opacity: 1;
+            `;
+
+            const startX = window.innerWidth * 0.1;
+            const startY = window.innerHeight * 0.1;
+            const endX = window.innerWidth * 0.7;
+            const endY = window.innerHeight * 0.8;
+
+            asteroid.style.left = startX + 'px';
+            asteroid.style.top = startY + 'px';
+            asteroidContainer.appendChild(asteroid);
+
+            // Trail particles
+            const trailInterval = setInterval(() => {
+                const rect = asteroid.getBoundingClientRect();
+                const particle = document.createElement('div');
+                const pSize = 8 + Math.random() * 15;
+                particle.style.cssText = `
+                    position: absolute;
+                    left: ${rect.left + rect.width/2}px;
+                    top: ${rect.top + rect.height/2}px;
+                    width: ${pSize}px;
+                    height: ${pSize}px;
+                    border-radius: 50%;
+                    background: radial-gradient(circle, #ffdd88, #ff6600 60%, transparent);
+                    opacity: ${0.6 + Math.random() * 0.4};
+                    pointer-events: none;
+                    transition: all ${0.5 + Math.random() * 0.5}s ease-out;
+                `;
+                asteroidContainer.appendChild(particle);
+                setTimeout(() => {
+                    particle.style.opacity = '0';
+                    particle.style.transform = `translate(${(Math.random()-0.5)*50}px, ${(Math.random()-0.5)*50}px) scale(0)`;
+                }, 20);
+                setTimeout(() => particle.remove(), 1000);
+            }, 40);
+
+            // Move o asteroide em direção à Terra
+            setTimeout(() => {
+                asteroid.style.left = endX + 'px';
+                asteroid.style.top = endY + 'px';
+            }, 50);
+
+            // No final: flash + remove
+            setTimeout(() => {
+                clearInterval(trailInterval);
+                triggerImpactFlash();
+                cameraShake(0.15, 1200);
+                asteroid.style.opacity = '0';
+                setTimeout(() => asteroid.remove(), 400);
+            }, 1250);
+        }
+
+        // ============================================================
+        // NAVEGAÇÃO
+        // ============================================================
+        async function goToEra(index) {
+            if (index < 0 || index >= ERAS.length || isTransitioning || introActive) return;
+            isTransitioning = true;
+            camState.mode = 'transition';
+
+            const era = ERAS[index];
+            currentIndex = index;
+
+            eraBadge.textContent = era.badge;
+            eraTitle.textContent = era.title;
+            eraTime.textContent = era.time;
+            eraDesc.textContent = era.desc;
+            eraFact.textContent = era.fact;
+            eraBadge.style.background = getBadgeGradient(era.type);
+
+            progressBar.style.width = ((index + 1) / ERAS.length * 100) + '%';
+            sceneIndicator.textContent = `CENA ${String(index + 1).padStart(2, '0')} / ${String(ERAS.length).padStart(2, '0')}`;
+
+            // Flash por tipo
+            const flashColor = getFlashColor(era.type);
+            triggerFlash(flashColor, 500);
+
+            // Efeitos especiais por evento
+            if (era.event === 'asteroid') {
+                setTimeout(() => spawnAsteroid(), 400);
+                setTimeout(() => cameraShake(0.12, 1000), 1500);
+            } else if (era.event === 'moon-formation') {
+                setTimeout(() => {
+                    triggerImpactFlash();
+                    cameraShake(0.1, 900);
+                }, 600);
+            } else if (era.type === 'magma') {
+                setTimeout(() => cameraShake(0.06, 500), 200);
+            } else if (era.type === 'extinction') {
+                setTimeout(() => cameraShake(0.07, 700), 400);
+            }
+
+            // Transição cinematográfica
+            const from = { dist: camState.dist, yaw: camState.yaw, pitch: camState.pitch };
+            const to = { dist: era.cam.dist, yaw: era.cam.yaw, pitch: era.cam.pitch };
+
+            const arcByType = {
+                magma: 0.35, impact: 0.5, early: 0.15, 'life-early': 0.25,
+                oxidation: 0.2, ice: 0.25, life: 0.2, forest: 0.18,
+                extinction: 0.45, normal: 0.15, 'asteroid-impact': 0.55,
+                humans: 0.3, modern: 0.3,
+            };
+            const fovByType = {
+                magma: -12, impact: -18, early: 5, 'life-early': -8,
+                oxidation: 3, ice: 8, life: -3, forest: 2,
+                extinction: -10, normal: -8, 'asteroid-impact': -22,
+                humans: 6, modern: 10,
+            };
+
+            await cinematicTransition(from, to, {
+                duration: 2600,
+                arc: arcByType[era.type] || 0.2,
+                fovChange: fovByType[era.type] || 0,
+            });
+
+            updateVisualState(era);
+            updateTimelineActive();
+            updateTimelineVisited();
+            updateNavButtons();
+            showNarration(era.narration);
+
+            visitedEras.add(index);
+
+            camState.mode = 'idle';
+            setTimeout(() => { isTransitioning = false; }, 300);
+        }
+
+        function getFlashColor(type) {
+            switch(type) {
+                case 'magma': return '#ff4400';
+                case 'impact': return '#ffaa00';
+                case 'ice': return '#88ccff';
+                case 'life': return '#88ff88';
+                case 'life-early': return '#88ffcc';
+                case 'forest': return '#aaff66';
+                case 'extinction': return '#aa3300';
+                case 'asteroid-impact': return '#ff6600';
+                case 'humans': return '#ffcc88';
+                case 'modern': return '#aaddff';
+                default: return '#ffffff';
+            }
+        }
+
+        function getBadgeGradient(type) {
+            switch(type) {
+                case 'magma': return 'linear-gradient(135deg, #ff4400, #ffaa00)';
+                case 'impact': return 'linear-gradient(135deg, #ff6600, #ffdd00)';
+                case 'early': return 'linear-gradient(135deg, #1a4a6e, #4a90c2)';
+                case 'life-early': return 'linear-gradient(135deg, #2a8a5a, #88ffcc)';
+                case 'oxidation': return 'linear-gradient(135deg, #4a9b8a, #aadddd)';
+                case 'ice': return 'linear-gradient(135deg, #88bbdd, #cceeff)';
+                case 'life': return 'linear-gradient(135deg, #3a8a5a, #88ffaa)';
+                case 'forest': return 'linear-gradient(135deg, #5a9a3a, #aaff66)';
+                case 'extinction': return 'linear-gradient(135deg, #8a3a2a, #cc5533)';
+                case 'normal': return 'linear-gradient(135deg, #4a7a3a, #aadd66)';
+                case 'asteroid-impact': return 'linear-gradient(135deg, #ff4400, #ffaa00)';
+                case 'humans': return 'linear-gradient(135deg, #5a8aaa, #ffcc88)';
+                case 'modern': return 'linear-gradient(135deg, #2a6a9a, #66aadd)';
+                default: return 'linear-gradient(135deg, #ff6b35, #ff9a3c)';
+            }
+        }
+
+        // ============================================================
+        // VISUAL STATE
+        // ============================================================
+        function updateVisualState(era) {
+            const duration = 1800;
+            const startTime = performance.now();
+
+            const start = {
+                atmoColor: state.atmoColor.clone(), glowColor: state.glowColor.clone(),
+                bgColor: state.bgColor.clone(), atmoOpacity: state.atmoOpacity,
+                cloudOpacity: state.cloudOpacity, glowOpacity: state.glowOpacity,
+                magmaIntensity: state.magmaIntensity, earthTintStrength: state.earthTintStrength,
+                earthTint: state.earthTint.clone(), iceFactor: state.iceFactor,
+                cityLights: state.cityLights, moonOpacity: state.moonOpacity,
+                debrisOpacity: state.debrisOpacity,
+            };
+
+            const target = {
+                atmoColor: new THREE.Color(era.atmoColor),
+                glowColor: new THREE.Color(era.glowColor),
+                bgColor: new THREE.Color(era.bgColor),
+                atmoOpacity: era.atmoOpacity,
+                cloudOpacity: era.cloudOpacity,
+                glowOpacity: era.glowIntensity * 0.3,
+                magmaIntensity: era.magmaIntensity,
+                earthTintStrength: era.type === 'magma' ? 0.0 :
+                                   era.type === 'early' ? 0.4 :
+                                   era.type === 'ice' ? 0.5 :
+                                   era.type === 'extinction' ? 0.3 : 0.0,
+                earthTint: new THREE.Color(era.earthTint),
+                iceFactor: era.type === 'ice' ? 0.85 : 0.0,
+                cityLights: era.event === 'city-lights' ? 1.0 :
+                            era.event === 'city-lights-soft' ? 0.4 : 0.0,
+                moonOpacity: (era.event === 'moon-formation' || currentIndex >= 1) ? 1.0 : 0.0,
+                debrisOpacity: era.event === 'moon-formation' ? 0.6 : 0.0,
+            };
+
+            function step() {
+                const elapsed = performance.now() - startTime;
+                const t = Math.min(elapsed / duration, 1);
+                const eased = t * t * (3 - 2 * t);
+
+                state.atmoColor.lerpColors(start.atmoColor, target.atmoColor, eased);
+                state.glowColor.lerpColors(start.glowColor, target.glowColor, eased);
+                state.bgColor.lerpColors(start.bgColor, target.bgColor, eased);
+                state.atmoOpacity = start.atmoOpacity + (target.atmoOpacity - start.atmoOpacity) * eased;
+                state.cloudOpacity = start.cloudOpacity + (target.cloudOpacity - start.cloudOpacity) * eased;
+                state.glowOpacity = start.glowOpacity + (target.glowOpacity - start.glowOpacity) * eased;
+                state.magmaIntensity = start.magmaIntensity + (target.magmaIntensity - start.magmaIntensity) * eased;
+                state.earthTintStrength = start.earthTintStrength + (target.earthTintStrength - start.earthTintStrength) * eased;
+                state.earthTint.lerpColors(start.earthTint, target.earthTint, eased);
+                state.iceFactor = start.iceFactor + (target.iceFactor - start.iceFactor) * eased;
+                state.cityLights = start.cityLights + (target.cityLights - start.cityLights) * eased;
+                state.moonOpacity = start.moonOpacity + (target.moonOpacity - start.moonOpacity) * eased;
+                state.debrisOpacity = start.debrisOpacity + (target.debrisOpacity - start.debrisOpacity) * eased;
+
+                applyVisualState();
+                if (t < 1) requestAnimationFrame(step);
+            }
+            step();
+        }
+
+        function applyVisualState() {
+            atmosphereMaterial.color.copy(state.atmoColor);
+            atmosphereMaterial.opacity = state.atmoOpacity;
+
+            cloudMaterial.opacity = state.cloudOpacity;
+            clouds.visible = state.cloudOpacity > 0.01;
+
+            glowMaterial.color.copy(state.glowColor);
+            glowMaterial.opacity = state.glowOpacity;
+
+            scene.background.copy(state.bgColor);
+
+            earthMaterial.uniforms.uTint.value.copy(state.earthTint);
+            earthMaterial.uniforms.uTintStrength.value = state.earthTintStrength;
+            earthMaterial.uniforms.uIceFactor.value = state.iceFactor;
+            earthMaterial.uniforms.uCityLights.value = state.cityLights;
+            earthMaterial.uniforms.uAmbientColor.value.copy(state.atmoColor).multiplyScalar(0.4);
+
+            magmaMaterial.uniforms.uIntensity.value = state.magmaIntensity;
+
+            const isMagma = state.magmaIntensity > 0.05;
+            magmaMesh.visible = isMagma;
+            earth.visible = !isMagma || state.magmaIntensity < 0.95;
+
+            magmaLight.intensity = state.magmaIntensity * 1.5;
+            magmaLight.color.setHex(0xff4400);
+
+            // Lua
+            moonMaterial.opacity = state.moonOpacity;
+            moonMaterial.transparent = state.moonOpacity < 1;
+            moon.visible = state.moonOpacity > 0.01;
+            moonMaterial.emissive.setHex(0x222222);
+            moonMaterial.emissiveIntensity = state.moonOpacity;
+
+            // Detritos
+            debrisMaterial.opacity = state.debrisOpacity * 0.7;
+            debrisRing.visible = state.debrisOpacity > 0.01;
+        }
+
+        function updateNavButtons() {
+            btnPrev.disabled = currentIndex === 0 || isTransitioning;
+            btnNext.disabled = currentIndex === ERAS.length - 1 || isTransitioning;
+        }
+
+        // ============================================================
+        // EVENTOS
+        // ============================================================
+        btnPrev.addEventListener('click', () => {
+            if (introActive) return;
+            stopAutoplay();
+            goToEra(currentIndex - 1);
+        });
+
+        btnNext.addEventListener('click', () => {
+            if (introActive) return;
+            stopAutoplay();
+            goToEra(currentIndex + 1);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (introActive) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    startJourney();
+                }
+                return;
+            }
+            if (e.key === 'ArrowLeft') { stopAutoplay(); goToEra(currentIndex - 1); }
+            else if (e.key === 'ArrowRight') { stopAutoplay(); goToEra(currentIndex + 1); }
+            else if (e.key === ' ') { e.preventDefault(); toggleAutoplay(); }
+            else if (e.key === 'r' || e.key === 'R') { stopAutoplay(); goToEra(0); }
+        });
+
+        function startAutoplay() {
+            if (introActive) return;
+            if (currentIndex >= ERAS.length - 1) goToEra(0);
+            isAutoplay = true;
+            btnPlay.textContent = '⏸';
+            btnPlay.classList.add('active');
+            autoplayIndicator.classList.add('visible');
+            scheduleNextAutoplay();
+        }
+
+        function scheduleNextAutoplay() {
+            if (autoplayTimer) clearTimeout(autoplayTimer);
+            autoplayTimer = setTimeout(() => {
+                if (!isAutoplay) return;
+                if (currentIndex < ERAS.length - 1) {
+                    goToEra(currentIndex + 1);
+                    scheduleNextAutoplay();
+                } else {
+                    stopAutoplay();
+                }
+            }, AUTOPLAY_DURATION);
+        }
+
+        function stopAutoplay() {
+            isAutoplay = false;
+            btnPlay.textContent = '▶';
+            btnPlay.classList.remove('active');
+            autoplayIndicator.classList.remove('visible');
+            if (autoplayTimer) { clearTimeout(autoplayTimer); autoplayTimer = null; }
+        }
+
+        function toggleAutoplay() {
+            if (isAutoplay) stopAutoplay();
+            else startAutoplay();
+        }
+
+        btnPlay.addEventListener('click', toggleAutoplay);
+
+        btnReset.addEventListener('click', () => {
+            if (introActive) return;
+            stopAutoplay();
+            goToEra(0);
+        });
+
+        btnRotate.addEventListener('click', () => {
+            autoRotate = !autoRotate;
+            btnRotate.classList.toggle('active', autoRotate);
+            if (autoRotate) camState.mode = 'idle';
+        });
+
+        // ============================================================
+        // ANIMAÇÃO
+        // ============================================================
+        let clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = performance.now() * 0.001;
+
+            const rotSpeed = ERAS[currentIndex].rotationSpeed;
+            earth.rotation.y += rotSpeed;
+            magmaMesh.rotation.y += rotSpeed * 1.1;
+            clouds.rotation.y += rotSpeed * 1.4;
+            atmosphere.rotation.y += rotSpeed * 0.5;
+
+            // Lua orbitando
+            if (moon.visible) {
+                const moonAngle = elapsed * 0.15;
+                moon.position.x = Math.cos(moonAngle) * 3;
+                moon.position.z = Math.sin(moonAngle) * 3;
+                moon.position.y = 0.5 + Math.sin(elapsed * 0.2) * 0.2;
+                moon.rotation.y += 0.01;
+            }
+
+            // Anel de detritos girando
+            if (debrisRing.visible) {
+                debrisRing.rotation.z += 0.005;
+            }
+
+            magmaMaterial.uniforms.uTime.value = elapsed;
+
+            stars1.rotation.y += 0.00002;
+            stars2.rotation.x += 0.00001;
+
+            if (state.magmaIntensity > 0.1) {
+                const pulse = 1.0 + Math.sin(elapsed * 3.0) * 0.15;
+                magmaLight.intensity = state.magmaIntensity * 1.5 * pulse;
+                magmaLight.position.x = Math.sin(elapsed * 0.5) * 0.3;
+                magmaLight.position.z = Math.cos(elapsed * 0.5) * 0.3;
+            }
+
+            if (introActive) {
+                camState.yaw += 0.0012;
+                camState.pitch = 0.15 + Math.sin(elapsed * 0.3) * 0.08;
+                camState.dist = 4.5 + Math.sin(elapsed * 0.2) * 0.15;
+                applyCameraState();
+            } else if (camState.mode === 'idle' && !controls.enabled) {
+                applyIdleMotion(elapsed);
+                applyCameraState();
+            } else if (camState.mode === 'idle' && controls.enabled) {
+                camState.lookAt.x = Math.sin(elapsed * 0.4) * 0.02;
+                camState.lookAt.y = Math.cos(elapsed * 0.35) * 0.02;
+                controls.update();
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        function init() {
+            buildTimeline();
+
+            eraBadge.textContent = ERAS[0].badge;
+            eraTitle.textContent = ERAS[0].title;
+            eraTime.textContent = ERAS[0].time;
+            eraDesc.textContent = ERAS[0].desc;
+            eraFact.textContent = ERAS[0].fact;
+            eraBadge.style.background = getBadgeGradient('magma');
+            progressBar.style.width = (1 / ERAS.length * 100) + '%';
+            sceneIndicator.textContent = `CENA 01 / ${String(ERAS.length).padStart(2, '0')}`;
+
+            applyVisualState();
+            updateNavButtons();
+
+            initIntroCamera();
+            animate();
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        init();
+    </script>
+</body>
+</html>
