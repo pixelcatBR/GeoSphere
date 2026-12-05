@@ -1222,10 +1222,76 @@
         // ============================================================
         // LUA (aparece a partir da cena 2)
         // ============================================================
-        const moonGeometry = new THREE.SphereGeometry(0.27, 32, 32);
+        const moonGeometry = new THREE.SphereGeometry(0.27, 64, 64);
+
+        // Textura procedural (mares escuros + crateras): aparece na hora e serve de reserva
+        // caso a textura real não carregue (sem internet, por exemplo).
+        function createProceduralMoonTexture() {
+            const W = 1024, H = 512;
+            const cv = document.createElement('canvas');
+            cv.width = W; cv.height = H;
+            const g = cv.getContext('2d');
+            let seed = 1337;
+            const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+            g.fillStyle = '#9a9a9c';
+            g.fillRect(0, 0, W, H);
+
+            // granulação suave
+            for (let i = 0; i < 9000; i++) {
+                const v = 120 + rnd() * 70;
+                g.fillStyle = `rgba(${v},${v},${v + 2},0.10)`;
+                g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 6, 2 + rnd() * 6);
+            }
+            // mares (manchas escuras grandes)
+            for (let i = 0; i < 9; i++) {
+                const x = rnd() * W, y = H * (0.25 + rnd() * 0.5), r = 50 + rnd() * 110;
+                const grad = g.createRadialGradient(x, y, 0, x, y, r);
+                grad.addColorStop(0, 'rgba(60,60,66,0.85)');
+                grad.addColorStop(0.7, 'rgba(70,70,76,0.45)');
+                grad.addColorStop(1, 'rgba(80,80,86,0)');
+                g.fillStyle = grad;
+                g.save(); g.translate(x, y); g.scale(1.4, 1); g.translate(-x, -y);
+                g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+                g.restore();
+            }
+            // crateras: centro escuro, borda clara
+            const crater = (x, y, r) => {
+                const grad = g.createRadialGradient(x, y, r * 0.1, x, y, r);
+                grad.addColorStop(0, 'rgba(40,40,44,0.55)');
+                grad.addColorStop(0.75, 'rgba(70,70,74,0.25)');
+                grad.addColorStop(0.9, 'rgba(235,235,238,0.55)');
+                grad.addColorStop(1, 'rgba(235,235,238,0)');
+                g.fillStyle = grad;
+                g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+            };
+            for (let i = 0; i < 520; i++) crater(rnd() * W, rnd() * H, 2 + Math.pow(rnd(), 3) * 38);
+            for (let i = 0; i < 14; i++) crater(rnd() * W, rnd() * H, 30 + rnd() * 40);
+
+            const tex = new THREE.CanvasTexture(cv);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        const proceduralMoonTex = createProceduralMoonTexture();
         const moonMaterial = new THREE.MeshPhongMaterial({
-            color: 0xaaaaaa, emissive: 0x222222, shininess: 5,
+            color: 0xffffff, map: proceduralMoonTex,
+            bumpMap: proceduralMoonTex, bumpScale: 0.012,
+            specular: 0x111111, emissive: 0x0c0c0c, shininess: 4,
         });
+
+        // textura real da Lua (mesmo servidor das texturas da Terra); se falhar, fica a procedural
+        textureLoader.load(
+            'https://threejs.org/examples/textures/planets/moon_1024.jpg',
+            (tex) => {
+                moonMaterial.map = tex;
+                moonMaterial.bumpMap = tex;
+                moonMaterial.bumpScale = 0.02;
+                moonMaterial.needsUpdate = true;
+            },
+            undefined,
+            () => console.warn('Textura real da Lua não carregou; usando a procedural.')
+        );
         const moon = new THREE.Mesh(moonGeometry, moonMaterial);
         moon.visible = false;
         moon.position.set(3, 0.5, 0);
@@ -1860,7 +1926,7 @@
             moonMaterial.opacity = state.moonOpacity;
             moonMaterial.transparent = state.moonOpacity < 1;
             moon.visible = state.moonOpacity > 0.01;
-            moonMaterial.emissive.setHex(0x222222);
+            moonMaterial.emissive.setHex(0x0c0c0c);
             moonMaterial.emissiveIntensity = state.moonOpacity;
 
             // Detritos
@@ -2292,7 +2358,7 @@
                 moon.position.x = Math.cos(moonAngle) * 3;
                 moon.position.z = Math.sin(moonAngle) * 3;
                 moon.position.y = 0.5 + Math.sin(elapsed * 0.2) * 0.2;
-                moon.rotation.y += 0.01;
+                moon.rotation.y = -moonAngle;   // rotação sincronizada: mesma face sempre voltada pra Terra
             }
 
             // Anel de detritos girando
