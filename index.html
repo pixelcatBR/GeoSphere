@@ -549,6 +549,146 @@
             .intro-stat-num { font-size: 24px; }
             #narration { bottom: 170px; font-size: 12px; }
         }
+
+        /* ===== MODO APRESENTADOR ===== */
+        #intro-buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        #intro-presenter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 30px;
+            background: rgba(8, 12, 24, 0.6);
+            color: #cfe0ff;
+            border: 1px solid rgba(127, 169, 255, 0.5);
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            font-family: inherit;
+            backdrop-filter: blur(6px);
+            transition: all 0.3s ease;
+        }
+        #intro-presenter-btn:hover {
+            background: rgba(100, 150, 255, 0.22);
+            border-color: #7fa9ff;
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 10px 30px rgba(100, 150, 255, 0.3);
+        }
+
+        /* some a interface normal enquanto o apresentador roda */
+        body.presenting #info-panel,
+        body.presenting #timeline-container,
+        body.presenting #controls,
+        body.presenting #nav-arrows,
+        body.presenting #narration,
+        body.presenting #autoplay-indicator {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        body.presenting.idle { cursor: none; }
+
+        #presenter-bar {
+            position: fixed;
+            top: 76px;
+            right: 24px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            z-index: 600;
+            transition: opacity 0.6s ease;
+        }
+        body.presenting #presenter-bar { display: flex; }
+        body.presenting.idle #presenter-bar { opacity: 0; pointer-events: none; }
+        #presenter-bar select {
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(8, 12, 24, 0.8);
+            color: #b8c5e0;
+            border: 1px solid rgba(100, 150, 255, 0.25);
+            padding: 0 8px;
+            font-size: 12px;
+            font-family: inherit;
+            max-width: 170px;
+            cursor: pointer;
+        }
+        #presenter-bar select option { background: #0b1020; color: #dbe6ff; }
+
+        #presenter-caption {
+            position: fixed;
+            left: 50%;
+            bottom: 82px;
+            transform: translateX(-50%);
+            width: min(900px, calc(100vw - 40px));
+            text-align: center;
+            font-size: clamp(16px, 2.2vw, 24px);
+            line-height: 1.55;
+            font-weight: 500;
+            color: #fff;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 24px rgba(0, 0, 0, 0.9);
+            z-index: 600;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+        }
+        #presenter-caption.show { opacity: 1; }
+        #presenter-caption span {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 3px 12px;
+            border-radius: 8px;
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
+        }
+
+        #presenter-title {
+            position: fixed;
+            left: 40px;
+            top: 90px;
+            max-width: min(620px, calc(100vw - 60px));
+            z-index: 600;
+            opacity: 0;
+            transform: translateX(-24px);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+            pointer-events: none;
+        }
+        #presenter-title.show { opacity: 1; transform: none; }
+        #presenter-title .pt-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            color: #fff;
+            margin-bottom: 12px;
+        }
+        #presenter-title .pt-title {
+            font-size: clamp(28px, 4.2vw, 52px);
+            font-weight: 800;
+            line-height: 1.05;
+            text-shadow: 0 4px 30px rgba(0, 0, 0, 0.85);
+        }
+        #presenter-title .pt-time {
+            margin-top: 10px;
+            font-size: 15px;
+            color: #9cc0ff;
+            font-weight: 600;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
+        }
+
+        @media (max-width: 768px) {
+            #presenter-bar { top: 66px; right: 10px; left: 10px; justify-content: flex-end; flex-wrap: wrap; }
+            #presenter-bar select { height: 38px; max-width: 120px; }
+            #presenter-caption { bottom: 62px; }
+            #presenter-title { left: 15px; top: 120px; }
+        }
     </style>
 
     <script type="importmap">
@@ -595,10 +735,13 @@
                     <div class="intro-stat-label">Eras</div>
                 </div>
             </div>
-            <button id="intro-btn">
-                Iniciar Jornada
-                <span class="arrow">→</span>
-            </button>
+            <div id="intro-buttons">
+                <button id="intro-btn">
+                    Iniciar Jornada
+                    <span class="arrow">→</span>
+                </button>
+                <button id="intro-presenter-btn" title="Apresentação automática com voz (P)">🎬 Apresentação</button>
+            </div>
             <div id="intro-hint">COM ÁUDIO RECOMENDADO</div>
         </div>
     </div>
@@ -612,6 +755,7 @@
     </div>
 
     <div id="controls">
+        <button class="ctrl-btn" id="btn-presenter" title="Modo apresentador (P)">🎬</button>
         <button class="ctrl-btn" id="btn-play" title="Autoplay (Espaço)">▶</button>
         <button class="ctrl-btn" id="btn-reset" title="Reiniciar">⟲</button>
         <button class="ctrl-btn active" id="btn-rotate" title="Rotação automática">🔄</button>
@@ -625,6 +769,22 @@
     <div id="autoplay-indicator">⏵ REPRODUZINDO HISTÓRIA</div>
     <div id="scene-indicator">CENA 01 / 14</div>
     <div id="narration"></div>
+
+    <div id="presenter-title"></div>
+    <div id="presenter-caption"></div>
+    <div id="presenter-bar">
+        <button class="ctrl-btn" id="p-prev" title="Cena anterior (←)">⏮</button>
+        <button class="ctrl-btn" id="p-pause" title="Pausar / continuar (Espaço)">⏸</button>
+        <button class="ctrl-btn" id="p-next" title="Próxima cena (→)">⏭</button>
+        <button class="ctrl-btn" id="p-stop" title="Parar apresentação (Esc)">⏹</button>
+        <select id="p-rate" title="Velocidade da voz">
+            <option value="0.85">0.85x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.15">1.15x</option>
+            <option value="1.3">1.3x</option>
+        </select>
+        <select id="p-voice" title="Voz"></select>
+    </div>
 
     <div id="timeline-container">
         <div id="timeline"></div>
@@ -924,17 +1084,21 @@
                 vec3 finalColor = mix(rockColor, magmaColor, cracks);
                 float glow = pow(cracks, 2.0) * (0.7 + 0.3 * sin(uTime * 2.0 + n2 * 5.0));
                 finalColor += vec3(1.0, 0.4, 0.0) * glow * 0.8;
-                finalColor *= uIntensity;
                 vec3 light = normalize(vec3(1.0, 1.0, 1.0));
                 float diff = max(dot(vNormal, light), 0.0);
                 finalColor *= (0.6 + 0.4 * diff);
-                gl_FragColor = vec4(finalColor, 1.0);
+                // intensidade parcial = só as rachaduras de lava aparecem por cima da Terra
+                float a = clamp(uIntensity, 0.0, 1.0);
+                float crackA = clamp(cracks * 1.3, 0.0, 1.0);
+                float alpha = a * mix(crackA, 1.0, smoothstep(0.6, 1.0, a));
+                gl_FragColor = vec4(finalColor, alpha);
             }
         `;
 
         const earthVertexShader = `
-            varying vec2 vUv; varying vec3 vNormal; varying vec3 vViewPosition;
+            varying vec2 vUv; varying vec3 vNormal; varying vec3 vViewPosition; varying vec3 vObjPos;
             void main() {
+                vObjPos = position;
                 vUv = uv; vNormal = normalize(normalMatrix * normal);
                 vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
                 vViewPosition = -mvPosition.xyz;
@@ -948,14 +1112,33 @@
             uniform vec3 uEmissive; uniform float uEmissiveIntensity;
             uniform float uIceFactor; uniform float uCityLights;
             uniform vec3 uLightDirection; uniform vec3 uAmbientColor; uniform float uShininess;
-            varying vec2 vUv; varying vec3 vNormal; varying vec3 vViewPosition;
+            varying vec2 vUv; varying vec3 vNormal; varying vec3 vViewPosition; varying vec3 vObjPos;
+            float hash31(vec3 p) {
+                p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+                p *= 17.0;
+                return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }
+            float vnoise(vec3 x) {
+                vec3 i = floor(x); vec3 f = fract(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(
+                    mix(mix(hash31(i), hash31(i + vec3(1.0, 0.0, 0.0)), f.x),
+                        mix(hash31(i + vec3(0.0, 1.0, 0.0)), hash31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+                    mix(mix(hash31(i + vec3(0.0, 0.0, 1.0)), hash31(i + vec3(1.0, 0.0, 1.0)), f.x),
+                        mix(hash31(i + vec3(0.0, 1.0, 1.0)), hash31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+                    f.z);
+            }
+            float fbm3(vec3 p) {
+                return vnoise(p) * 0.55 + vnoise(p * 2.1) * 0.3 + vnoise(p * 4.3) * 0.15;
+            }
             void main() {
                 vec4 baseColor = texture2D(uMap, vUv);
                 vec3 normalTex = texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0;
                 vec3 N = normalize(vNormal + normalTex * 0.5);
                 vec3 tintedColor = mix(baseColor.rgb, uTint * baseColor.rgb, uTintStrength);
-                float iceNoise = sin(vUv.x * 50.0) * cos(vUv.y * 50.0) * 0.5 + 0.5;
-                tintedColor = mix(tintedColor, vec3(0.85, 0.92, 1.0), uIceFactor * iceNoise * 0.6);
+                float iceN = fbm3(normalize(vObjPos) * 3.0);
+                float iceMask = clamp(uIceFactor * (0.55 + 0.6 * iceN), 0.0, 1.0);
+                tintedColor = mix(tintedColor, vec3(0.85, 0.92, 1.0), iceMask * 0.85);
                 vec3 L = normalize(uLightDirection);
                 float diff = max(dot(N, L), 0.0);
                 vec3 V = normalize(vViewPosition);
@@ -982,6 +1165,7 @@
         const magmaMaterial = new THREE.ShaderMaterial({
             vertexShader: magmaVertexShader, fragmentShader: magmaFragmentShader,
             uniforms: { uTime: { value: 0 }, uIntensity: { value: 1.0 } },
+            transparent: true, depthWrite: false,
         });
 
         const earthMaterial = new THREE.ShaderMaterial({
@@ -1006,6 +1190,8 @@
 
         const magmaMesh = new THREE.Mesh(earthGeometry, magmaMaterial);
         magmaMesh.rotation.y = 2.5;
+        magmaMesh.scale.setScalar(1.003);   // um fio acima da Terra: evita z-fighting (listras)
+        magmaMesh.renderOrder = 1;
         scene.add(magmaMesh);
 
         const cloudGeometry = new THREE.SphereGeometry(1.006, 64, 64);
@@ -1581,7 +1767,9 @@
         // ============================================================
         // VISUAL STATE
         // ============================================================
+        let visualToken = 0;
         function updateVisualState(era) {
+            const myToken = ++visualToken;   // uma nova transição cancela a anterior
             const duration = 1800;
             const startTime = performance.now();
 
@@ -1616,6 +1804,7 @@
             };
 
             function step() {
+                if (myToken !== visualToken) return;
                 const elapsed = performance.now() - startTime;
                 const t = Math.min(elapsed / duration, 1);
                 const eased = t * t * (3 - 2 * t);
@@ -1662,7 +1851,7 @@
 
             const isMagma = state.magmaIntensity > 0.05;
             magmaMesh.visible = isMagma;
-            earth.visible = !isMagma || state.magmaIntensity < 0.95;
+            earth.visible = !isMagma || state.magmaIntensity < 0.999;
 
             magmaLight.intensity = state.magmaIntensity * 1.5;
             magmaLight.color.setHex(0xff4400);
@@ -1700,7 +1889,9 @@
         });
 
         document.addEventListener('keydown', (e) => {
+            if (presenter.active) { presenterKey(e); return; }
             if (introActive) {
+                if (e.key === 'p' || e.key === 'P') { startPresenter(); return; }
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     startJourney();
@@ -1711,6 +1902,7 @@
             else if (e.key === 'ArrowRight') { stopAutoplay(); goToEra(currentIndex + 1); }
             else if (e.key === ' ') { e.preventDefault(); toggleAutoplay(); }
             else if (e.key === 'r' || e.key === 'R') { stopAutoplay(); goToEra(0); }
+            else if (e.key === 'p' || e.key === 'P') { startPresenter(); }
         });
 
         function startAutoplay() {
@@ -1737,6 +1929,7 @@
         }
 
         function stopAutoplay() {
+            if (presenter.active) stopPresenter();
             isAutoplay = false;
             btnPlay.textContent = '▶';
             btnPlay.classList.remove('active');
@@ -1762,6 +1955,321 @@
             btnRotate.classList.toggle('active', autoRotate);
             if (autoRotate) camState.mode = 'idle';
         });
+
+
+        // ============================================================
+        // MODO APRESENTADOR (voz + ações automáticas, estilo vídeo)
+        // ============================================================
+        const INTRO_SCRIPT = 'Bem-vindo a uma jornada de quatro bilhões e seiscentos milhões de anos. Do oceano de magma primitivo até os dias de hoje, vamos atravessar os momentos que moldaram o nosso planeta. Prepare-se: a história da Terra vai começar.';
+        const OUTRO_SCRIPT = 'E assim chegamos ao presente. Foram quatro bilhões e seiscentos milhões de anos de história, e a jornada ainda continua. Obrigado por assistir.';
+
+        const presenter = {
+            active: false,
+            paused: false,
+            runId: 0,      // muda a cada início/parada (invalida execuções antigas)
+            token: 0,      // muda a cada cena / pulo (invalida a fala da cena anterior)
+            nav: 0,        // invalida navegações de câmera que ficaram pendentes
+            jump: null,    // cena de destino quando o usuário pula
+            rate: 1,
+            voiceURI: '',
+            cancelCurrent: null,
+        };
+
+        const hasTTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+        let ttsVoices = [];
+        let currentUtterance = null; // guarda a referência (o Chrome pode descartar e o onend nunca dispara)
+
+        const presenterBar = document.getElementById('presenter-bar');
+        const presCaption = document.getElementById('presenter-caption');
+        const presTitle = document.getElementById('presenter-title');
+        const pBtnPrev = document.getElementById('p-prev');
+        const pBtnPause = document.getElementById('p-pause');
+        const pBtnNext = document.getElementById('p-next');
+        const pBtnStop = document.getElementById('p-stop');
+        const pRate = document.getElementById('p-rate');
+        const pVoice = document.getElementById('p-voice');
+        const btnPresenter = document.getElementById('btn-presenter');
+        const introPresenterBtn = document.getElementById('intro-presenter-btn');
+
+        const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu;
+
+        // ---------- vozes ----------
+        function loadVoices() {
+            if (!hasTTS) return;
+            const score = v =>
+                (/^pt[-_]BR/i.test(v.lang) ? 100 : 0) +
+                (/natural|online|google|microsoft|luciana|francisca|antonio|thalita|felipe/i.test(v.name) ? 10 : 0) +
+                (v.localService ? 0 : 5);
+            ttsVoices = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => score(b) - score(a));
+            pVoice.innerHTML = '';
+            if (!ttsVoices.length) {
+                const o = document.createElement('option');
+                o.value = ''; o.textContent = 'Voz padrão do sistema';
+                pVoice.appendChild(o);
+            } else {
+                ttsVoices.forEach(v => {
+                    const o = document.createElement('option');
+                    o.value = v.voiceURI; o.textContent = `${v.name} (${v.lang})`;
+                    pVoice.appendChild(o);
+                });
+                if (!ttsVoices.some(v => v.voiceURI === presenter.voiceURI)) presenter.voiceURI = ttsVoices[0].voiceURI;
+                pVoice.value = presenter.voiceURI;
+            }
+        }
+        if (hasTTS) {
+            loadVoices();
+            speechSynthesis.addEventListener('voiceschanged', loadVoices);
+        } else {
+            pVoice.style.display = 'none';
+            pRate.style.display = 'none';
+        }
+
+        // ---------- texto → fala ----------
+        function ttsClean(t) {
+            return t
+                .replace(EMOJI_RE, '')
+                .replace(/["“”]/g, '')
+                .replace(/(\d)\.(\d{1,2})(?!\d)/g, '$1,$2')   // 4.6 -> 4,6 (1.200 fica como está)
+                .replace(/(\d) – (\d)/g, '$1 a $2')
+                .replace(/ – presente/g, ' até o presente')
+                .replace(/ [—–] /g, ', ')
+                .replace(/°C/g, ' graus Celsius')
+                .replace(/(\d+)\s?km/g, '$1 quilômetros')
+                .replace(/(\d+)\s?%/g, '$1 por cento')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const alive = runId => presenter.active && presenter.runId === runId;
+
+        async function waitWhilePaused(runId, token) {
+            while (presenter.paused && alive(runId) && presenter.token === token) await sleep(120);
+        }
+
+        // fala UM trecho; resolve true se terminou, false se foi cortado (pausa/troca de voz/pulo)
+        function speakOne(say) {
+            return new Promise(resolve => {
+                let finished = false, cut = false, safety = null;
+                const done = () => {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(safety);
+                    presenter.cancelCurrent = null;
+                    currentUtterance = null;
+                    resolve(!cut);
+                };
+                presenter.cancelCurrent = () => {
+                    cut = true;
+                    if (hasTTS) speechSynthesis.cancel();
+                    done();
+                };
+                const estimate = Math.max(1200, say.length * 75 / presenter.rate);
+                if (!hasTTS) { safety = setTimeout(done, estimate); return; } // sem voz: só legenda, no ritmo de leitura
+
+                const u = new SpeechSynthesisUtterance(say);
+                u.lang = 'pt-BR';
+                const v = ttsVoices.find(v => v.voiceURI === presenter.voiceURI);
+                if (v) { u.voice = v; u.lang = v.lang; }
+                u.rate = presenter.rate;
+                u.pitch = 0.95;
+                u.onend = done;
+                u.onerror = done;
+                currentUtterance = u;
+                safety = setTimeout(done, estimate * 2.5 + 4000); // rede de segurança se o onend não vier
+                speechSynthesis.speak(u);
+            });
+        }
+
+        // narra um texto frase por frase, mostrando a legenda de cada uma
+        async function narrate(text, token, runId) {
+            const parts = text.split(/(?<=[.!?…])\s+/).filter(Boolean);
+            for (const part of parts) {
+                const show = part.replace(EMOJI_RE, '').trim();
+                const say = ttsClean(part);
+                if (!say) continue;
+                let spoken = false;
+                while (!spoken) {
+                    if (!alive(runId) || presenter.token !== token) return;
+                    await waitWhilePaused(runId, token);
+                    if (!alive(runId) || presenter.token !== token) return;
+                    const span = document.createElement('span');
+                    span.textContent = show;
+                    presCaption.replaceChildren(span);
+                    presCaption.classList.add('show');
+                    spoken = await speakOne(say);
+                }
+            }
+        }
+
+        // ---------- cartão de título (estilo vídeo) ----------
+        function showTitleCard(era, token, runId) {
+            presTitle.innerHTML =
+                `<div class="pt-badge" style="background:${getBadgeGradient(era.type)}">${era.badge}</div>` +
+                `<div class="pt-title">${era.title}</div>` +
+                `<div class="pt-time">${era.time}</div>`;
+            presTitle.classList.remove('show');
+            void presTitle.offsetWidth;
+            presTitle.classList.add('show');
+            setTimeout(() => {
+                if (alive(runId) && presenter.token === token) presTitle.classList.remove('show');
+            }, 6500);
+        }
+
+        // vai pra uma cena esperando qualquer transição em andamento terminar
+        async function gotoSafe(index, runId) {
+            const my = ++presenter.nav;
+            while (isTransitioning) await sleep(100);
+            if (!alive(runId) || my !== presenter.nav) return;
+            await goToEra(index);
+        }
+
+        // ---------- roteiro principal ----------
+        async function runPresenter(runId) {
+            // 1) abertura, ainda na tela inicial
+            if (introActive) {
+                const t = ++presenter.token;
+                presenter.jump = null;
+                await narrate(INTRO_SCRIPT, t, runId);
+                if (!alive(runId)) return;
+                presCaption.classList.remove('show');
+                presenter.jump = null;
+                await startJourney();
+                if (!alive(runId)) return;
+                await sleep(500);
+            }
+
+            // 2) cenas
+            let i = 0;
+            while (i < ERAS.length && alive(runId)) {
+                const token = ++presenter.token;
+                presenter.jump = null;
+                const era = ERAS[i];
+
+                // a câmera viaja enquanto o apresentador anuncia a cena
+                const nav = (i !== currentIndex) ? gotoSafe(i, runId) : Promise.resolve();
+                showTitleCard(era, token, runId);
+                await narrate(`${era.title}. ${era.time}.`, token, runId);
+                if (presenter.token === token) await nav;
+
+                for (const section of [era.narration, era.desc, era.fact]) {
+                    if (!alive(runId) || presenter.token !== token) break;
+                    await narrate(section, token, runId);
+                    if (presenter.token === token) await sleep(450);
+                }
+
+                if (!alive(runId)) return;
+                if (presenter.token !== token) { i = presenter.jump ?? i; continue; } // usuário pulou
+                presCaption.classList.remove('show');
+                await sleep(900);
+                i++;
+            }
+
+            // 3) encerramento
+            if (!alive(runId)) return;
+            const t = ++presenter.token;
+            presenter.jump = null;
+            await narrate(OUTRO_SCRIPT, t, runId);
+            if (!alive(runId)) return;
+            await sleep(1200);
+            if (alive(runId)) stopPresenter();
+        }
+
+        // ---------- controle ----------
+        function startPresenter() {
+            if (presenter.active) return;
+            stopAutoplay(); // ainda inativo aqui, então não se auto-cancela
+            presenter.active = true;
+            presenter.paused = false;
+            const runId = ++presenter.runId;
+            document.body.classList.add('presenting');
+            btnPresenter.classList.add('active');
+            pBtnPause.textContent = '⏸';
+            wakeBar();
+
+            (async () => {
+                if (!hasTTS) {
+                    const span = document.createElement('span');
+                    span.textContent = 'Este navegador não tem voz (TTS): apresentando só com legendas.';
+                    presCaption.replaceChildren(span);
+                    presCaption.classList.add('show');
+                    await sleep(2800);
+                    if (!alive(runId)) return;
+                }
+                // se já estiver no meio da jornada, recomeça do início
+                if (!introActive && currentIndex !== 0) {
+                    await gotoSafe(0, runId);
+                    if (!alive(runId)) return;
+                }
+                runPresenter(runId);
+            })();
+        }
+
+        function stopPresenter() {
+            if (!presenter.active) return;
+            presenter.cancelCurrent?.();
+            presenter.active = false;
+            presenter.runId++;
+            presenter.token++;
+            presenter.nav++;
+            presenter.paused = false;
+            if (hasTTS) speechSynthesis.cancel();
+            document.body.classList.remove('presenting', 'idle');
+            btnPresenter.classList.remove('active');
+            presCaption.classList.remove('show');
+            presTitle.classList.remove('show');
+            clearTimeout(idleTimer);
+        }
+
+        function setPaused(p) {
+            if (!presenter.active) return;
+            presenter.paused = p;
+            pBtnPause.textContent = p ? '▶' : '⏸';
+            if (p) presenter.cancelCurrent?.();   // corta a frase; ao continuar ela é lida de novo
+            wakeBar();
+        }
+
+        function presenterSkip(delta) {
+            if (!presenter.active) return;
+            const target = Math.max(0, Math.min(ERAS.length, currentIndex + delta)); // ERAS.length = ir pro encerramento
+            presenter.jump = target;
+            presenter.token++;
+            presenter.paused = false;
+            pBtnPause.textContent = '⏸';
+            presenter.cancelCurrent?.();
+        }
+
+        function presenterKey(e) {
+            if (e.key === ' ') { e.preventDefault(); setPaused(!presenter.paused); }
+            else if (e.key === 'ArrowRight') presenterSkip(1);
+            else if (e.key === 'ArrowLeft') presenterSkip(-1);
+            else if (e.key === 'Escape') stopPresenter();
+            wakeBar();
+        }
+
+        // barra some sozinha quando o mouse fica parado (efeito de vídeo)
+        let idleTimer = null;
+        function wakeBar() {
+            document.body.classList.remove('idle');
+            clearTimeout(idleTimer);
+            if (presenter.active) {
+                idleTimer = setTimeout(() => {
+                    if (presenter.active && !presenter.paused) document.body.classList.add('idle');
+                }, 3500);
+            }
+        }
+        document.addEventListener('mousemove', wakeBar);
+        document.addEventListener('touchstart', wakeBar, { passive: true });
+
+        btnPresenter.addEventListener('click', startPresenter);
+        introPresenterBtn.addEventListener('click', startPresenter);
+        introBtn.addEventListener('click', () => { if (presenter.active) stopPresenter(); });
+        pBtnPause.addEventListener('click', () => setPaused(!presenter.paused));
+        pBtnNext.addEventListener('click', () => presenterSkip(1));
+        pBtnPrev.addEventListener('click', () => presenterSkip(-1));
+        pBtnStop.addEventListener('click', stopPresenter);
+        pRate.addEventListener('change', () => { presenter.rate = parseFloat(pRate.value); presenter.cancelCurrent?.(); });
+        pVoice.addEventListener('change', () => { presenter.voiceURI = pVoice.value; presenter.cancelCurrent?.(); });
 
         // ============================================================
         // ANIMAÇÃO
